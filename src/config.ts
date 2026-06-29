@@ -9,13 +9,13 @@ const routeSchema = z.object({
   targetRepo: z.string().min(1),
   labels: z.array(z.string().min(1)).default([]),
   assignees: z.array(z.string().min(1)).default([])
-});
+}).strict();
 
 const configSchema = z.object({
   watchedRepos: z.array(z.string().min(1)).min(1),
   specPatterns: z.array(z.string().min(1)).min(1),
   routes: z.array(routeSchema).min(1)
-});
+}).strict();
 
 export function loadConfigFromString(source: string): BotConfig {
   const parsed = YAML.parse(source);

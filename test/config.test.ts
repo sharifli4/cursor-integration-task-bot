@@ -31,4 +31,18 @@ routes: []
 `)
     ).toThrow("routes");
   });
+
+  it("rejects unknown route keys", () => {
+    expect(() =>
+      loadConfigFromString(`
+watchedRepos:
+  - dosty-project/backend
+specPatterns:
+  - docs/*-integration.md
+routes:
+  - sourceRepos: dosty-project/backend
+    targetRepo: dosty-project/mobile
+`)
+    ).toThrow("sourceRepos");
+  });
 });
