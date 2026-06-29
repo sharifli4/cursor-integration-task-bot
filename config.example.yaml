@@ -1,0 +1,21 @@
+watchedRepos:
+  - dosty-project/backend
+  - dosty-project/api
+
+specPatterns:
+  - docs/*-integration.md
+
+routes:
+  - sourceRepo: dosty-project/backend
+    pathPattern: docs/*-integration.md
+    targetRepo: dosty-project/mobile
+    labels:
+      - integration
+      - backend-contract
+
+  - sourceRepo: dosty-project/api
+    pathPattern: docs/*-integration.md
+    targetRepo: dosty-project/mobile
+    labels:
+      - integration
+      - api-contract
