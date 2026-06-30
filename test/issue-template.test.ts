@@ -27,8 +27,13 @@ describe("makeIssueDraft", () => {
     expect(draft.title).toBe(
       "Integration: Support Ticket Logging from dosty-project/backend#123"
     );
-    expect(draft.marker).toContain("cursor-integration-task");
+    expect(draft.marker).toBe(
+      '<!-- cursor-integration-task sourceRepo="dosty-project/backend" pr="123" specPath="docs/support-ticket-logging-mobile-integration.md" -->'
+    );
     expect(draft.body).toContain(spec.prUrl);
+    expect(draft.body).toContain(
+      "https://github.com/dosty-project/backend/blob/abc123/docs/support-ticket-logging-mobile-integration.md"
+    );
     expect(draft.body).toContain(spec.headSha);
     expect(draft.body).toContain(spec.content);
     expect(draft.labels).toEqual(["integration"]);

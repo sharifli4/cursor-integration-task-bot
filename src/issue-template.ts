@@ -18,6 +18,8 @@ function titleFromSpec(spec: IntegrationSpec): string {
 export function makeIssueDraft(spec: IntegrationSpec, route: ResolvedRoute): IssueDraft {
   const marker = makeIssueMarker(spec);
   const readableTitle = titleFromSpec(spec);
+  const sourceRepoUrl = `https://github.com/${spec.sourceRepo}`;
+  const sourceSpecUrl = `${sourceRepoUrl}/blob/${spec.headSha}/${spec.path}`;
 
   return {
     title: `Integration: ${readableTitle} from ${spec.sourceRepo}#${spec.prNumber}`,
@@ -28,9 +30,9 @@ export function makeIssueDraft(spec: IntegrationSpec, route: ResolvedRoute): Iss
 
 ## Source
 
-- Repository: \`${spec.sourceRepo}\`
+- Repository: [${spec.sourceRepo}](${sourceRepoUrl})
 - Pull request: ${spec.prUrl}
-- Spec path: \`${spec.path}\`
+- Spec path: [\`${spec.path}\`](${sourceSpecUrl})
 - Commit SHA: \`${spec.headSha}\`
 
 ## Integration Spec
