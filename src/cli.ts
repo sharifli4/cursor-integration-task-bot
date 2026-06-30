@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { z } from "zod";
 import { loadConfig } from "./config.js";
 import { DryRunGitHubClient } from "./dry-run-client.js";
 import { GitHubRestClient } from "./github-client.js";
@@ -11,13 +12,33 @@ export interface CliArgs {
   dryRun: boolean;
 }
 
+const pullRequestContextSchema = z.object({
+  sourceRepo: z.string().min(1),
+  number: z.number(),
+  title: z.string(),
+  htmlUrl: z.string(),
+  headSha: z.string(),
+  changedFiles: z.array(
+    z.object({
+      path: z.string().min(1),
+      previousPath: z.string().min(1).optional(),
+      status: z.enum(["added", "modified", "removed", "renamed"])
+    }).strict()
+  )
+}).strict();
+
+function getFlagValue(args: string[], flag: string): string | undefined {
+  const index = args.indexOf(flag);
+  const value = index >= 0 ? args[index + 1] : undefined;
+
+  return value && !value.startsWith("--") ? value : undefined;
+}
+
 export function parseArgs(args: string[]): CliArgs {
-  const configIndex = args.indexOf("--config");
-  const eventIndex = args.indexOf("--event");
   const dryRun = args.includes("--dry-run");
 
-  const configPath = configIndex >= 0 ? args[configIndex + 1] : undefined;
-  const eventPath = eventIndex >= 0 ? args[eventIndex + 1] : undefined;
+  const configPath = getFlagValue(args, "--config");
+  const eventPath = getFlagValue(args, "--event");
 
   if (!configPath || !eventPath) {
     throw new Error("Missing required arguments: --config <path> and --event <path>");
@@ -26,8 +47,18 @@ export function parseArgs(args: string[]): CliArgs {
   return { configPath, eventPath, dryRun };
 }
 
-async function readJson<T>(path: string): Promise<T> {
-  return JSON.parse(await readFile(path, "utf8")) as T;
+export function parsePullRequestContext(value: unknown): PullRequestContext {
+  const parsed = pullRequestContextSchema.safeParse(value);
+
+  if (!parsed.success) {
+    throw new Error("Invalid pull request event JSON");
+  }
+
+  return parsed.data;
+}
+
+async function readJson(path: string): Promise<unknown> {
+  return JSON.parse(await readFile(path, "utf8")) as unknown;
 }
 
 function makeDryRunContents(pr: PullRequestContext): Record<string, string> {
@@ -44,7 +75,7 @@ function makeDryRunContents(pr: PullRequestContext): Record<string, string> {
 export async function main(argv = process.argv.slice(2)): Promise<void> {
   const args = parseArgs(argv);
   const config = await loadConfig(args.configPath);
-  const pr = await readJson<PullRequestContext>(args.eventPath);
+  const pr = parsePullRequestContext(await readJson(args.eventPath));
 
   const client = args.dryRun
     ? new DryRunGitHubClient(makeDryRunContents(pr))
