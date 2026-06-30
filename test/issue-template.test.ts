@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { makeIssueDraft, makeSpecUpdatedComment } from "../src/issue-template.js";
+import {
+  makeIssueDraft,
+  makeSpecRemovedComment,
+  makeSpecUpdatedComment
+} from "../src/issue-template.js";
 import type { IntegrationSpec, ResolvedRoute } from "../src/types.js";
 
 const spec: IntegrationSpec = {
@@ -49,5 +53,15 @@ describe("makeSpecUpdatedComment", () => {
     expect(comment).toContain("docs/support-ticket-logging-mobile-integration.md");
     expect(comment).toContain("was updated");
     expect(comment).toContain("dosty-project/backend#123");
+  });
+});
+
+describe("makeSpecRemovedComment", () => {
+  it("mentions the removed path and manual closure behavior", () => {
+    const comment = makeSpecRemovedComment(spec);
+
+    expect(comment).toContain("docs/support-ticket-logging-mobile-integration.md");
+    expect(comment).toContain("is no longer present");
+    expect(comment).toContain("not closed automatically");
   });
 });
