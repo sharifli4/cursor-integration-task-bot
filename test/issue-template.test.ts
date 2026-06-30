@@ -30,6 +30,7 @@ describe("makeIssueDraft", () => {
     expect(draft.marker).toBe(
       '<!-- cursor-integration-task sourceRepo="dosty-project/backend" pr="123" specPath="docs/support-ticket-logging-mobile-integration.md" -->'
     );
+    expect(draft.body).toContain(draft.marker);
     expect(draft.body).toContain(spec.prUrl);
     expect(draft.body).toContain(
       "https://github.com/dosty-project/backend/blob/abc123/docs/support-ticket-logging-mobile-integration.md"
@@ -42,7 +43,11 @@ describe("makeIssueDraft", () => {
 
 describe("makeSpecUpdatedComment", () => {
   it("mentions the source SHA and path", () => {
-    expect(makeSpecUpdatedComment(spec)).toContain("abc123");
-    expect(makeSpecUpdatedComment(spec)).toContain("docs/support-ticket-logging-mobile-integration.md");
+    const comment = makeSpecUpdatedComment(spec);
+
+    expect(comment).toContain("abc123");
+    expect(comment).toContain("docs/support-ticket-logging-mobile-integration.md");
+    expect(comment).toContain("was updated");
+    expect(comment).toContain("dosty-project/backend#123");
   });
 });
