@@ -63,4 +63,89 @@ describe("syncIntegrationTasks", () => {
     expect(result.createdIssues).toHaveLength(0);
     expect(result.sourceComments[0]?.body).toContain("No integration target route");
   });
+
+  it("comments on an existing issue when a matching spec is removed", async () => {
+    const client = new DryRunGitHubClient({
+      "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+        "# Support Ticket Logging\n\nContract body."
+    });
+
+    await syncIntegrationTasks(config, pr, client);
+    const result = await syncIntegrationTasks(
+      {
+        ...config
+      },
+      {
+        ...pr,
+        changedFiles: [
+          { path: "docs/support-ticket-logging-mobile-integration.md", status: "removed" }
+        ]
+      },
+      client
+    );
+
+    expect(result.createdIssues).toHaveLength(0);
+    expect(result.updatedIssues).toHaveLength(0);
+    expect(result.skippedSpecs).toHaveLength(1);
+    expect(client.issueComments).toHaveLength(1);
+    expect(client.issueComments[0]?.body).toContain("is no longer present");
+  });
+
+  it("creates one issue for each matching spec in a PR", async () => {
+    const client = new DryRunGitHubClient({
+      "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+        "# Support Ticket Logging\n\nContract body.",
+      "dosty-project/backend:docs/refund-processing-mobile-integration.md@abc123":
+        "# Refund Processing\n\nContract body."
+    });
+
+    const result = await syncIntegrationTasks(
+      config,
+      {
+        ...pr,
+        changedFiles: [
+          { path: "docs/support-ticket-logging-mobile-integration.md", status: "added" },
+          { path: "docs/refund-processing-mobile-integration.md", status: "added" }
+        ]
+      },
+      client
+    );
+
+    expect(result.createdIssues).toHaveLength(2);
+    expect(result.updatedIssues).toHaveLength(0);
+    expect(result.skippedSpecs).toHaveLength(0);
+  });
+
+  it("comments on the old issue and creates a new issue for a renamed matching spec", async () => {
+    const client = new DryRunGitHubClient({
+      "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+        "# Support Ticket Logging\n\nContract body.",
+      "dosty-project/backend:docs/customer-support-logging-mobile-integration.md@abc123":
+        "# Customer Support Logging\n\nUpdated contract body."
+    });
+
+    await syncIntegrationTasks(config, pr, client);
+    const result = await syncIntegrationTasks(
+      config,
+      {
+        ...pr,
+        changedFiles: [
+          {
+            path: "docs/customer-support-logging-mobile-integration.md",
+            previousPath: "docs/support-ticket-logging-mobile-integration.md",
+            status: "renamed"
+          }
+        ]
+      },
+      client
+    );
+
+    expect(result.skippedSpecs).toHaveLength(1);
+    expect(result.createdIssues).toHaveLength(1);
+    expect(result.updatedIssues).toHaveLength(0);
+    expect(client.issueComments).toHaveLength(1);
+    expect(client.issueComments[0]?.body).toContain(
+      "docs/support-ticket-logging-mobile-integration.md"
+    );
+  });
 });

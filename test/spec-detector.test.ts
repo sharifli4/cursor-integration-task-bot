@@ -22,6 +22,43 @@ describe("detectSpecFiles", () => {
 
     expect(detectSpecFiles(changedFiles, ["docs/*-integration.md"])).toHaveLength(1);
   });
+
+  it("expands renamed specs when old and new paths match configured patterns", () => {
+    const changedFiles: ChangedFile[] = [
+      {
+        path: "docs/new-integration.md",
+        previousPath: "docs/old-integration.md",
+        status: "renamed"
+      }
+    ];
+
+    expect(detectSpecFiles(changedFiles, ["docs/*-integration.md"])).toEqual([
+      { path: "docs/old-integration.md", status: "removed" },
+      {
+        path: "docs/new-integration.md",
+        previousPath: "docs/old-integration.md",
+        status: "renamed"
+      }
+    ]);
+  });
+
+  it("keeps renamed specs when only the new path matches configured patterns", () => {
+    const changedFiles: ChangedFile[] = [
+      {
+        path: "docs/new-integration.md",
+        previousPath: "docs/old-api.md",
+        status: "renamed"
+      }
+    ];
+
+    expect(detectSpecFiles(changedFiles, ["docs/*-integration.md"])).toEqual([
+      {
+        path: "docs/new-integration.md",
+        previousPath: "docs/old-api.md",
+        status: "renamed"
+      }
+    ]);
+  });
 });
 
 describe("makeSpecKey", () => {
