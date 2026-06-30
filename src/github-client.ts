@@ -56,12 +56,22 @@ export class GitHubRestClient implements GitHubClient {
     prNumber: number,
     marker: string
   ): Promise<boolean> {
-    const comments = await this.request<GitHubCommentResponse[]>(
-      "GET",
-      `/repos/${repo}/issues/${prNumber}/comments?per_page=100`
-    );
+    const perPage = 100;
 
-    return comments.some((comment) => comment.body?.includes(marker));
+    for (let page = 1; ; page += 1) {
+      const comments = await this.request<GitHubCommentResponse[]>(
+        "GET",
+        `/repos/${repo}/issues/${prNumber}/comments?per_page=${perPage}&page=${page}`
+      );
+
+      if (comments.some((comment) => comment.body?.includes(marker))) {
+        return true;
+      }
+
+      if (comments.length < perPage) {
+        return false;
+      }
+    }
   }
 
   async createIssue(repo: string, draft: IssueDraft): Promise<GitHubIssue> {

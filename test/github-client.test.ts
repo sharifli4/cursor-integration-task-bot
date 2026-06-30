@@ -207,7 +207,38 @@ describe("GitHubRestClient", () => {
     ).resolves.toBe(false);
 
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://api.github.com/repos/dosty-project/backend/issues/123/comments?per_page=100",
+      "https://api.github.com/repos/dosty-project/backend/issues/123/comments?per_page=100&page=1",
+      expect.objectContaining({ method: "GET" })
+    );
+  });
+
+  it("findPullRequestCommentByMarker finds a marker on the second comments page", async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ body: `comment ${index}` }));
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => firstPage
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [{ body: "contains <!-- marker -->" }]
+      });
+
+    const client = new GitHubRestClient("token", fetchImpl);
+
+    await expect(
+      client.findPullRequestCommentByMarker("dosty-project/backend", 123, "<!-- marker -->")
+    ).resolves.toBe(true);
+
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      "https://api.github.com/repos/dosty-project/backend/issues/123/comments?per_page=100&page=1",
+      expect.objectContaining({ method: "GET" })
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      "https://api.github.com/repos/dosty-project/backend/issues/123/comments?per_page=100&page=2",
       expect.objectContaining({ method: "GET" })
     );
   });
