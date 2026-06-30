@@ -70,6 +70,7 @@ export interface SourcePrComment {
 export interface GitHubClient {
   readSpecContent(repo: string, path: string, ref: string): Promise<string>;
   findIssueByMarker(repo: string, marker: string): Promise<GitHubIssue | null>;
+  findPullRequestCommentByMarker(repo: string, prNumber: number, marker: string): Promise<boolean>;
   createIssue(repo: string, draft: IssueDraft): Promise<GitHubIssue>;
   updateIssue(repo: string, issueNumber: number, draft: IssueDraft): Promise<GitHubIssue>;
   commentOnIssue(repo: string, issueNumber: number, body: string): Promise<void>;

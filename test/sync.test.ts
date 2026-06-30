@@ -83,6 +83,22 @@ describe("syncIntegrationTasks", () => {
     expect(result.sourceComments[0]?.body).toContain("No integration target route");
   });
 
+  it("does not repeat missing-route comments for the same source spec", async () => {
+    const client = new DryRunGitHubClient({
+      "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+        "# Support Ticket Logging\n\nContract body."
+    });
+    const missingRouteConfig = { ...config, routes: [] };
+
+    const first = await syncIntegrationTasks(missingRouteConfig, pr, client);
+    const second = await syncIntegrationTasks(missingRouteConfig, pr, client);
+
+    expect(first.sourceComments).toHaveLength(1);
+    expect(second.sourceComments).toHaveLength(0);
+    expect(client.prComments).toHaveLength(1);
+    expect(client.prComments[0]?.body).toContain("cursor-integration-task missing-route");
+  });
+
   it("comments on an existing issue when a matching spec is removed", async () => {
     const client = new DryRunGitHubClient({
       "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":

@@ -3,8 +3,14 @@ import { resolveRoute } from "./router.js";
 import { detectSpecFiles } from "./spec-detector.js";
 import type { BotConfig, GitHubClient, IntegrationSpec, PullRequestContext, SyncResult } from "./types.js";
 
-function missingRouteComment(pr: PullRequestContext, specPath: string): string {
-  return `No integration target route is configured for \`${specPath}\` in \`${pr.sourceRepo}\`. Add a matching route to the Cursor integration task bot config.`;
+function makeMissingRouteMarker(pr: PullRequestContext, specPath: string): string {
+  return `<!-- cursor-integration-task missing-route sourceRepo="${pr.sourceRepo}" pr="${pr.number}" specPath="${specPath}" -->`;
+}
+
+function missingRouteComment(pr: PullRequestContext, specPath: string, marker: string): string {
+  return `${marker}
+
+No integration target route is configured for \`${specPath}\` in \`${pr.sourceRepo}\`. Add a matching route to the Cursor integration task bot config.`;
 }
 
 function makeRemovalMarker(spec: IntegrationSpec): string {
@@ -33,7 +39,13 @@ export async function syncIntegrationTasks(
     const route = resolveRoute(config, pr.sourceRepo, changedSpec.path);
 
     if (!route) {
-      const body = missingRouteComment(pr, changedSpec.path);
+      const marker = makeMissingRouteMarker(pr, changedSpec.path);
+
+      if (await client.findPullRequestCommentByMarker(pr.sourceRepo, pr.number, marker)) {
+        continue;
+      }
+
+      const body = missingRouteComment(pr, changedSpec.path, marker);
       await client.commentOnPullRequest(pr.sourceRepo, pr.number, body);
       result.sourceComments.push({ body });
       continue;

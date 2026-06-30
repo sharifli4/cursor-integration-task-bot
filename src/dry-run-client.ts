@@ -25,6 +25,19 @@ export class DryRunGitHubClient implements GitHubClient {
     return this.issuesByRepo.get(repo)?.find((issue) => issue.body.includes(marker)) ?? null;
   }
 
+  async findPullRequestCommentByMarker(
+    repo: string,
+    prNumber: number,
+    marker: string
+  ): Promise<boolean> {
+    return this.prComments.some(
+      (comment) =>
+        comment.repo === repo &&
+        comment.prNumber === prNumber &&
+        comment.body.includes(marker)
+    );
+  }
+
   async createIssue(repo: string, draft: IssueDraft): Promise<GitHubIssue> {
     const issues = this.issuesByRepo.get(repo) ?? [];
     const issue: GitHubIssue = {
