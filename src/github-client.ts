@@ -88,7 +88,10 @@ export class GitHubRestClient implements GitHubClient {
     const issue = await this.request<GitHubIssueResponse>(
       "PATCH",
       `/repos/${repo}/issues/${issueNumber}`,
-      this.issuePayload(draft)
+      {
+        title: draft.title,
+        body: draft.body
+      }
     );
 
     return this.mapIssue(issue);

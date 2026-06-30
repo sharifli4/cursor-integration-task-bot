@@ -117,7 +117,7 @@ describe("GitHubRestClient", () => {
     );
   });
 
-  it("updateIssue PATCHes draft fields and maps the GitHub response", async () => {
+  it("updateIssue PATCHes title and body without labels or assignees", async () => {
     const fetchImpl = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ ...issueResponse, title: "Updated integration" })
@@ -138,9 +138,7 @@ describe("GitHubRestClient", () => {
       expect.objectContaining({
         body: JSON.stringify({
           title: draft.title,
-          body: draft.body,
-          labels: draft.labels,
-          assignees: draft.assignees
+          body: draft.body
         }),
         method: "PATCH"
       })
