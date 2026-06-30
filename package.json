@@ -7,7 +7,8 @@
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dry-run": "tsx src/cli.ts --config config.example.yaml --event fixtures/pr-event.json --dry-run"
   },
   "dependencies": {
     "minimatch": "^10.2.5",

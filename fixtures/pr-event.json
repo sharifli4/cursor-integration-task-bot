@@ -1,0 +1,13 @@
+{
+  "sourceRepo": "dosty-project/backend",
+  "number": 123,
+  "title": "Add example integration spec",
+  "htmlUrl": "https://github.com/dosty-project/backend/pull/123",
+  "headSha": "abc123",
+  "changedFiles": [
+    {
+      "path": "docs/example-integration.md",
+      "status": "added"
+    }
+  ]
+}
