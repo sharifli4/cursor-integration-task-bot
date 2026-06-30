@@ -363,6 +363,75 @@ describe("syncIntegrationTasks", () => {
     expect(client.issueComments[0]?.body).toContain("Body is too long");
   });
 
+  it("does not use fallback issue bodies for non-body validation failures", async () => {
+    const client = new FailingGitHubClient(
+      new DryRunGitHubClient({
+        "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+          "# Support Ticket Logging\n\nContract body."
+      }),
+      {
+        createIssue: [
+          new Error("GitHub API POST /repos/dosty-project/mobile/issues failed with 422: Unprocessable Entity: title is invalid"),
+          new Error("GitHub API POST /repos/dosty-project/mobile/issues failed with 422: Unprocessable Entity: title is invalid"),
+          new Error("GitHub API POST /repos/dosty-project/mobile/issues failed with 422: Unprocessable Entity: title is invalid")
+        ]
+      }
+    );
+
+    const result = await syncIntegrationTasks(config, pr, client);
+
+    expect(result.createdIssues).toHaveLength(0);
+    expect(result.sourceComments).toHaveLength(1);
+    expect(client.issueComments).toHaveLength(0);
+    expect(client.prComments[0]?.body).toContain("title is invalid");
+  });
+
+  it("updates a fallback issue body and comments when the full spec body is oversized", async () => {
+    const contents = {
+      "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+        "# Support Ticket Logging\n\nContract body."
+    };
+    const client = new FailingGitHubClient(new DryRunGitHubClient(contents));
+
+    await syncIntegrationTasks(config, pr, client);
+    contents["dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123"] =
+      "# Support Ticket Logging\n\nChanged contract body too large.";
+    client.failures.updateIssue = [
+      new Error("GitHub API PATCH /repos/dosty-project/mobile/issues/1 failed with 422: body too large")
+    ];
+
+    const result = await syncIntegrationTasks(config, pr, client);
+
+    expect(result.updatedIssues).toHaveLength(1);
+    expect(result.updatedIssues[0]?.body).toContain("cursor-integration-task");
+    expect(result.updatedIssues[0]?.body).toContain(pr.htmlUrl);
+    expect(result.updatedIssues[0]?.body).not.toContain("Changed contract body too large.");
+    expect(client.issueComments.some((comment) => comment.body.includes("body too large"))).toBe(true);
+  });
+
+  it("rethrows the original sync failure when source PR failure commenting fails", async () => {
+    const client = new FailingGitHubClient(
+      new DryRunGitHubClient({
+        "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+          "# Support Ticket Logging\n\nContract body."
+      }),
+      {
+        createIssue: [
+          new Error("persistent create failure"),
+          new Error("persistent create failure"),
+          new Error("persistent create failure")
+        ],
+        commentOnPullRequest: [
+          new Error("comment failure"),
+          new Error("comment failure"),
+          new Error("comment failure")
+        ]
+      }
+    );
+
+    await expect(syncIntegrationTasks(config, pr, client)).rejects.toThrow("persistent create failure");
+  });
+
   it("comments on the old issue and creates a new issue for a renamed matching spec", async () => {
     const client = new DryRunGitHubClient({
       "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":

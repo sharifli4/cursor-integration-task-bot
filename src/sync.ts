@@ -85,7 +85,6 @@ function isOversizedIssueBodyError(error: unknown): boolean {
     message.includes("body size") ||
     message.includes("maximum body") ||
     message.includes("too_large") ||
-    message.includes("unprocessable") ||
     (message.includes("422") && message.includes("body"))
   );
 }
