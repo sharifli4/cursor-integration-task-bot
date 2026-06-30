@@ -39,7 +39,7 @@ describe("syncIntegrationTasks", () => {
     expect(result.sourceComments).toHaveLength(0);
   });
 
-  it("updates an existing issue on repeated sync", async () => {
+  it("does not update or comment when a repeated sync is unchanged", async () => {
     const client = new DryRunGitHubClient({
       "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
         "# Support Ticket Logging\n\nContract body."
@@ -49,7 +49,26 @@ describe("syncIntegrationTasks", () => {
     const second = await syncIntegrationTasks(config, pr, client);
 
     expect(second.createdIssues).toHaveLength(0);
+    expect(second.updatedIssues).toHaveLength(0);
+    expect(client.issueComments).toHaveLength(0);
+  });
+
+  it("updates an existing issue and comments when spec content changes", async () => {
+    const contents = {
+      "dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123":
+        "# Support Ticket Logging\n\nContract body."
+    };
+    const client = new DryRunGitHubClient(contents);
+
+    await syncIntegrationTasks(config, pr, client);
+    contents["dosty-project/backend:docs/support-ticket-logging-mobile-integration.md@abc123"] =
+      "# Support Ticket Logging\n\nChanged contract body.";
+    const second = await syncIntegrationTasks(config, pr, client);
+
+    expect(second.createdIssues).toHaveLength(0);
     expect(second.updatedIssues).toHaveLength(1);
+    expect(client.issueComments).toHaveLength(1);
+    expect(client.issueComments[0]?.body).toContain("was updated");
   });
 
   it("comments on the source PR when a route is missing", async () => {
@@ -71,22 +90,25 @@ describe("syncIntegrationTasks", () => {
     });
 
     await syncIntegrationTasks(config, pr, client);
+    const removedPr: PullRequestContext = {
+      ...pr,
+      changedFiles: [
+        { path: "docs/support-ticket-logging-mobile-integration.md", status: "removed" }
+      ]
+    };
     const result = await syncIntegrationTasks(
       {
         ...config
       },
-      {
-        ...pr,
-        changedFiles: [
-          { path: "docs/support-ticket-logging-mobile-integration.md", status: "removed" }
-        ]
-      },
+      removedPr,
       client
     );
+    const second = await syncIntegrationTasks(config, removedPr, client);
 
     expect(result.createdIssues).toHaveLength(0);
     expect(result.updatedIssues).toHaveLength(0);
     expect(result.skippedSpecs).toHaveLength(1);
+    expect(second.skippedSpecs).toHaveLength(1);
     expect(client.issueComments).toHaveLength(1);
     expect(client.issueComments[0]?.body).toContain("is no longer present");
   });

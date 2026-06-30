@@ -7,6 +7,10 @@ function missingRouteComment(pr: PullRequestContext, specPath: string): string {
   return `No integration target route is configured for \`${specPath}\` in \`${pr.sourceRepo}\`. Add a matching route to the Cursor integration task bot config.`;
 }
 
+function makeRemovalMarker(spec: IntegrationSpec): string {
+  return `<!-- cursor-integration-task removed sourceRepo="${spec.sourceRepo}" pr="${spec.prNumber}" specPath="${spec.path}" -->`;
+}
+
 export async function syncIntegrationTasks(
   config: BotConfig,
   pr: PullRequestContext,
@@ -56,13 +60,26 @@ export async function syncIntegrationTasks(
 
     if (changedSpec.status === "removed") {
       if (existingIssue) {
-        await client.commentOnIssue(route.targetRepo, existingIssue.number, makeSpecRemovedComment(spec));
+        const removalMarker = makeRemovalMarker(spec);
+
+        if (!existingIssue.body.includes(removalMarker)) {
+          await client.commentOnIssue(route.targetRepo, existingIssue.number, makeSpecRemovedComment(spec));
+          await client.updateIssue(route.targetRepo, existingIssue.number, {
+            ...draft,
+            title: existingIssue.title,
+            body: `${existingIssue.body.trimEnd()}\n\n${removalMarker}\n`
+          });
+        }
       }
       result.skippedSpecs.push(spec);
       continue;
     }
 
     if (existingIssue) {
+      if (existingIssue.title === draft.title && existingIssue.body === draft.body) {
+        continue;
+      }
+
       const updated = await client.updateIssue(route.targetRepo, existingIssue.number, draft);
       await client.commentOnIssue(route.targetRepo, existingIssue.number, makeSpecUpdatedComment(spec));
       result.updatedIssues.push(updated);
